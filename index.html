@@ -1,0 +1,779 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hệ Hàm Co 3D và Attractor Paraboloid</title>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.132.2/build/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.132.2/examples/js/controls/OrbitControls.js"></script>
+    <script src="https://polyfill.io/v3/polyfill.min.js?features=es6"></script>
+    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+    <style>
+        body {
+            font-family: 'Arial', sans-serif;
+            margin: 0;
+            padding: 20px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+        }
+        .container {
+            display: flex;
+            gap: 30px;
+            max-width: 1600px;
+            margin: 0 auto;
+        }
+        .math-panel {
+            flex: 1;
+            min-width: 450px;
+            background: white;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+        .visualization-panel {
+            flex: 2;
+            min-width: 700px;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            overflow: hidden;
+        }
+        #threejs-container {
+            width: 100%;
+            height: 600px;
+            border-radius: 15px;
+        }
+        .controls {
+            background: #f8f9fa;
+            padding: 25px;
+            border-radius: 10px;
+            margin-bottom: 25px;
+            border-left: 5px solid #007bff;
+        }
+        .control-group {
+            margin-bottom: 20px;
+        }
+        label {
+            display: block;
+            font-weight: bold;
+            margin-bottom: 8px;
+            color: #333;
+        }
+        .slider-container {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+        input[type="range"] {
+            flex: 1;
+            height: 8px;
+            border-radius: 5px;
+            background: #ddd;
+            outline: none;
+            -webkit-appearance: none;
+        }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: #007bff;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        input[type="range"]::-webkit-slider-thumb:hover {
+            background: #0056b3;
+            transform: scale(1.1);
+        }
+        input[type="number"] {
+            width: 80px;
+            padding: 10px;
+            border: 2px solid #007bff;
+            border-radius: 8px;
+            text-align: center;
+            font-weight: bold;
+            font-size: 14px;
+        }
+        .button-group {
+            display: flex;
+            gap: 12px;
+            margin-top: 25px;
+        }
+        button {
+            flex: 1;
+            padding: 14px;
+            border: none;
+            border-radius: 8px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 14px;
+        }
+        .btn-start {
+            background: #28a745;
+            color: white;
+        }
+        .btn-start:hover {
+            background: #218838;
+            transform: translateY(-2px);
+        }
+        .btn-stop {
+            background: #dc3545;
+            color: white;
+        }
+        .btn-stop:hover {
+            background: #c82333;
+            transform: translateY(-2px);
+        }
+        .btn-reset {
+            background: #6c757d;
+            color: white;
+        }
+        .btn-reset:hover {
+            background: #545b62;
+            transform: translateY(-2px);
+        }
+        button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none !important;
+        }
+        .math-display {
+            background: white;
+            padding: 25px;
+            border-radius: 10px;
+            margin-bottom: 25px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            border: 2px solid #e9ecef;
+        }
+        .math-title {
+            font-size: 1.3em;
+            font-weight: bold;
+            margin-bottom: 15px;
+            color: #007bff;
+            border-bottom: 3px solid #007bff;
+            padding-bottom: 8px;
+        }
+        .info-panel {
+            background: #d4edda;
+            padding: 20px;
+            border-radius: 10px;
+            border-left: 5px solid #28a745;
+            margin-top: 25px;
+        }
+        .progress-container {
+            margin-top: 15px;
+        }
+        .progress-bar {
+            width: 100%;
+            height: 10px;
+            background: #e9ecef;
+            border-radius: 5px;
+            overflow: hidden;
+        }
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #28a745, #20c997);
+            transition: width 0.3s ease;
+            border-radius: 5px;
+        }
+        .stats {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 10px;
+            font-size: 14px;
+            color: #666;
+        }
+        h1 {
+            text-align: center;
+            color: white;
+            margin-bottom: 30px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+        @media (max-width: 1200px) {
+            .container {
+                flex-direction: column;
+            }
+            .math-panel, .visualization-panel {
+                min-width: auto;
+            }
+        }
+    </style>
+</head>
+<body>
+    <h1>HỆ HÀM CO 3D VÀ ATTRACTOR PARABOLOID</h1>
+    
+    <div class="container">
+        <!-- Panel Toán học bên trái -->
+        <div class="math-panel">
+            <div class="math-display">
+                <div class="math-title">Hệ Hàm Co 3D</div>
+                <div id="mathFunctions">
+                    <!-- MathJax sẽ render công thức ở đây -->
+                </div>
+            </div>
+            
+            <div class="math-display">
+                <div class="math-title">Attractor Paraboloid</div>
+                <div id="mathAttractor">
+                    <!-- MathJax sẽ render công thức attractor ở đây -->
+                </div>
+            </div>
+            
+            <div class="controls">
+                <div class="control-group">
+                    <label for="kValue">Hệ số k:</label>
+                    <div class="slider-container">
+                        <input type="range" id="kSlider" min="0.1" max="2" step="0.1" value="0.5">
+                        <input type="number" id="kValue" value="0.5" step="0.1" min="0.1" max="2">
+                    </div>
+                </div>
+                
+                <div class="control-group">
+                    <label for="xMin">Miền xác định X:</label>
+                    <div class="slider-container">
+                        <input type="range" id="xMinSlider" min="-2" max="2" step="0.1" value="-1">
+                        <input type="number" id="xMin" value="-1" step="0.1" min="-2" max="2">
+                        <span>đến</span>
+                        <input type="range" id="xMaxSlider" min="-2" max="2" step="0.1" value="1">
+                        <input type="number" id="xMax" value="1" step="0.1" min="-2" max="2">
+                    </div>
+                </div>
+                
+                <div class="control-group">
+                    <label for="yMin">Miền xác định Y:</label>
+                    <div class="slider-container">
+                        <input type="range" id="yMinSlider" min="-2" max="2" step="0.1" value="-1">
+                        <input type="number" id="yMin" value="-1" step="0.1" min="-2" max="2">
+                        <span>đến</span>
+                        <input type="range" id="yMaxSlider" min="-2" max="2" step="0.1" value="1">
+                        <input type="number" id="yMax" value="1" step="0.1" min="-2" max="2">
+                    </div>
+                </div>
+                
+                <div class="control-group">
+                    <label for="numPoints">Số điểm:</label>
+                    <div class="slider-container">
+                        <input type="range" id="pointsSlider" min="1000" max="200000" step="1000" value="50000">
+                        <input type="number" id="numPoints" value="50000" step="5000" min="1000" max="200000">
+                    </div>
+                    <div class="progress-container">
+                        <div class="stats">
+                            <span id="pointsCount">0</span>
+                            <span id="totalPoints">50,000</span>
+                        </div>
+                        <div class="progress-bar">
+                            <div class="progress-fill" id="progressFill" style="width: 0%"></div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="control-group">
+                    <label for="pointSize">Kích thước điểm:</label>
+                    <div class="slider-container">
+                        <input type="range" id="sizeSlider" min="0.01" max="0.5" step="0.01" value="0.05">
+                        <input type="number" id="pointSize" value="0.05" step="0.01" min="0.01" max="0.5">
+                    </div>
+                </div>
+                
+                <div class="button-group">
+                    <button class="btn-start" onclick="startSimulation()">Bắt đầu</button>
+                    <button class="btn-stop" onclick="stopSimulation()" id="stopBtn" disabled>Dừng</button>
+                    <button class="btn-reset" onclick="resetSimulation()">Reset</button>
+                </div>
+            </div>
+            
+            <div class="info-panel">
+                <strong>Hướng dẫn:</strong><br>
+                • Điều chỉnh hệ số k để thay đổi hình dạng paraboloid<br>
+                • Điều chỉnh miền xác định X và Y để giới hạn vùng hiển thị<br>
+                • Màu xanh lá: Hàm f₁ • Màu đỏ: Hàm f₂<br>
+                • Kéo để xoay, scroll để zoom<br>
+                • Phím tắt: Space (Bắt đầu/Dừng), R (Reset)
+            </div>
+        </div>
+        
+        <!-- Panel Visualization 3D bên phải -->
+        <div class="visualization-panel">
+            <div id="threejs-container"></div>
+        </div>
+    </div>
+
+    <script>
+        // Biến toàn cục
+        let scene, camera, renderer, controls;
+        let pointsGroup, f1Points, f2Points;
+        let animationId;
+        let isRunning = false;
+        
+        let points_x = [], points_y = [], points_z = [];
+        let colors = [];
+        let current_x, current_y, current_z;
+        let pointsGenerated = 0;
+        let totalPoints;
+
+        // Hàm f1 3D
+        function f1_3d(x, y, z, k) {
+            return {
+                x: 0.5 * y,
+                y: x,
+                z: k * y + 0.5 * z
+            };
+        }
+
+        // Hàm f2 3D
+        function f2_3d(x, y, z, l) {
+            return {
+                x: 0.5 * y + 0.5,
+                y: x,
+                z: l * y + 0.5 * z + 0.5
+            };
+        }
+
+        // Tính toán l từ k
+        function calculateL(k) {
+            return 1 - 3 * k;
+        }
+
+        // Cập nhật công thức MathJax
+        function updateMathFormulas(k) {
+            const l = calculateL(k);
+            const functionsElement = document.getElementById('mathFunctions');
+            const attractorElement = document.getElementById('mathAttractor');
+            
+            functionsElement.innerHTML = `
+                \\[
+                \\begin{aligned}
+                f_1(x, y, z) &= \\left(0.5y,\\ x,\\ ${k.toFixed(1)}y + 0.5z\\right) \\\\
+                f_2(x, y, z) &= \\left(0.5y + 0.5,\\ x,\\ ${l.toFixed(1)}y + 0.5z + 0.5\\right)
+                \\end{aligned}
+                \\]
+            `;
+            
+            attractorElement.innerHTML = `
+                \\[
+                z = ${(2 - 8*k).toFixed(1)}x^2 + ${(1 - 4*k).toFixed(1)}y^2 + ${(4*k).toFixed(1)}x + ${(2*k).toFixed(1)}y
+                \\]
+            `;
+            
+            // Render lại MathJax
+            if (window.MathJax) {
+                MathJax.typesetPromise([functionsElement, attractorElement]);
+            }
+        }
+
+        // Khởi tạo Three.js scene
+        function initThreeJS() {
+            // Tạo scene
+            scene = new THREE.Scene();
+            scene.background = new THREE.Color(0xf8f9fa);
+
+            // Tạo camera
+            camera = new THREE.PerspectiveCamera(75, 
+                document.getElementById('threejs-container').clientWidth / 
+                document.getElementById('threejs-container').clientHeight, 
+                0.1, 1000
+            );
+            camera.position.set(2, 2, 3);
+
+            // Tạo renderer
+            renderer = new THREE.WebGLRenderer({ antialias: true });
+            renderer.setSize(
+                document.getElementById('threejs-container').clientWidth,
+                document.getElementById('threejs-container').clientHeight
+            );
+            document.getElementById('threejs-container').appendChild(renderer.domElement);
+
+            // Thêm controls
+            controls = new THREE.OrbitControls(camera, renderer.domElement);
+            controls.enableDamping = true;
+            controls.dampingFactor = 0.05;
+
+            // Thêm ánh sáng
+            const ambientLight = new THREE.AmbientLight(0x404040, 0.6);
+            scene.add(ambientLight);
+
+            const directionalLight = new THREE.DirectionalLight(0xffffff, 0.8);
+            directionalLight.position.set(1, 1, 1);
+            scene.add(directionalLight);
+
+            // Tạo trục tọa độ
+            const axesHelper = new THREE.AxesHelper(2);
+            scene.add(axesHelper);
+
+            // Tạo grid helper
+            const gridHelper = new THREE.GridHelper(4, 20, 0x000000, 0x000000);
+            gridHelper.material.opacity = 0.2;
+            gridHelper.material.transparent = true;
+            scene.add(gridHelper);
+
+            // Tạo nhóm điểm
+            pointsGroup = new THREE.Group();
+            scene.add(pointsGroup);
+
+            // Tạo geometry cho f1 và f2 points với kích thước điểm nhỏ
+            const initialPointSize = 0.05;
+            
+            f1Points = new THREE.Points(
+                new THREE.BufferGeometry(),
+                new THREE.PointsMaterial({ 
+                    color: 0x28a745, 
+                    size: initialPointSize,
+                    sizeAttenuation: true 
+                })
+            );
+
+            f2Points = new THREE.Points(
+                new THREE.BufferGeometry(),
+                new THREE.PointsMaterial({ 
+                    color: 0xdc3545, 
+                    size: initialPointSize,
+                    sizeAttenuation: true 
+                })
+            );
+
+            pointsGroup.add(f1Points);
+            pointsGroup.add(f2Points);
+
+            // Animation loop
+            function animate() {
+                requestAnimationFrame(animate);
+                controls.update();
+                renderer.render(scene, camera);
+            }
+            animate();
+        }
+
+        // Bắt đầu simulation
+        function startSimulation() {
+            if (isRunning) return;
+            
+            isRunning = true;
+            document.getElementById('stopBtn').disabled = false;
+            
+            const k = parseFloat(document.getElementById('kValue').value);
+            totalPoints = parseInt(document.getElementById('numPoints').value);
+            
+            // Reset dữ liệu
+            points_x = [];
+            points_y = [];
+            points_z = [];
+            colors = [];
+            pointsGenerated = 0;
+            
+            // Khởi tạo điểm ngẫu nhiên
+            current_x = Math.random();
+            current_y = Math.random();
+            current_z = Math.random();
+            
+            updateMathFormulas(k);
+            updateProgress();
+            
+            // Bắt đầu animation loop
+            animationId = requestAnimationFrame(generatePoints3D);
+        }
+
+        // Hàm sinh điểm 3D
+        function generatePoints3D() {
+            if (!isRunning) return;
+            
+            const k = parseFloat(document.getElementById('kValue').value);
+            const l = calculateL(k);
+            const batchSize = Math.min(500, Math.floor(totalPoints / 100));
+            
+            for (let i = 0; i < batchSize && pointsGenerated < totalPoints; i++) {
+                if (Math.random() < 0.5) {
+                    const newPoint = f1_3d(current_x, current_y, current_z, k);
+                    current_x = newPoint.x;
+                    current_y = newPoint.y;
+                    current_z = newPoint.z;
+                    colors.push('f1');
+                } else {
+                    const newPoint = f2_3d(current_x, current_y, current_z, l);
+                    current_x = newPoint.x;
+                    current_y = newPoint.y;
+                    current_z = newPoint.z;
+                    colors.push('f2');
+                }
+                
+                points_x.push(current_x);
+                points_y.push(current_y);
+                points_z.push(current_z);
+                pointsGenerated++;
+            }
+            
+            // Cập nhật visualization và tiến độ
+            update3DVisualization();
+            updateProgress();
+            
+            // Kiểm tra nếu chưa đủ điểm thì tiếp tục
+            if (pointsGenerated < totalPoints) {
+                animationId = requestAnimationFrame(generatePoints3D);
+            } else {
+                isRunning = false;
+                document.getElementById('stopBtn').disabled = true;
+            }
+        }
+
+        // Cập nhật visualization 3D
+        function update3DVisualization() {
+            const f1Positions = [];
+            const f2Positions = [];
+            
+            // Lấy giá trị miền xác định
+            const xMin = parseFloat(document.getElementById('xMin').value);
+            const xMax = parseFloat(document.getElementById('xMax').value);
+            const yMin = parseFloat(document.getElementById('yMin').value);
+            const yMax = parseFloat(document.getElementById('yMax').value);
+            
+            for (let i = 0; i < points_x.length; i++) {
+                // Kiểm tra xem điểm có nằm trong miền xác định không
+                if (points_x[i] >= xMin && points_x[i] <= xMax && 
+                    points_y[i] >= yMin && points_y[i] <= yMax) {
+                    
+                    if (colors[i] === 'f1') {
+                        f1Positions.push(points_x[i], points_y[i], points_z[i]);
+                    } else {
+                        f2Positions.push(points_x[i], points_y[i], points_z[i]);
+                    }
+                }
+            }
+            
+            // Cập nhật f1 points
+            if (f1Positions.length > 0) {
+                const f1Geometry = new THREE.BufferGeometry();
+                f1Geometry.setAttribute('position', new THREE.Float32BufferAttribute(f1Positions, 3));
+                f1Points.geometry = f1Geometry;
+            } else {
+                f1Points.geometry = new THREE.BufferGeometry();
+            }
+            
+            // Cập nhật f2 points
+            if (f2Positions.length > 0) {
+                const f2Geometry = new THREE.BufferGeometry();
+                f2Geometry.setAttribute('position', new THREE.Float32BufferAttribute(f2Positions, 3));
+                f2Points.geometry = f2Geometry;
+            } else {
+                f2Points.geometry = new THREE.BufferGeometry();
+            }
+            
+            // Cập nhật kích thước điểm nhỏ
+            const pointSize = parseFloat(document.getElementById('pointSize').value);
+            f1Points.material.size = pointSize;
+            f2Points.material.size = pointSize;
+        }
+
+        // Cập nhật tiến độ
+        function updateProgress() {
+            const progress = (pointsGenerated / totalPoints) * 100;
+            document.getElementById('progressFill').style.width = progress + '%';
+            document.getElementById('pointsCount').textContent = pointsGenerated.toLocaleString();
+        }
+
+        // Dừng simulation
+        function stopSimulation() {
+            isRunning = false;
+            document.getElementById('stopBtn').disabled = true;
+            if (animationId) {
+                cancelAnimationFrame(animationId);
+            }
+        }
+
+        // Reset simulation
+        function resetSimulation() {
+            stopSimulation();
+            points_x = [];
+            points_y = [];
+            points_z = [];
+            colors = [];
+            pointsGenerated = 0;
+            updateProgress();
+            
+            // Xóa tất cả points
+            if (f1Points && f2Points) {
+                f1Points.geometry.dispose();
+                f2Points.geometry.dispose();
+                f1Points.geometry = new THREE.BufferGeometry();
+                f2Points.geometry = new THREE.BufferGeometry();
+            }
+            
+            const k = parseFloat(document.getElementById('kValue').value);
+            updateMathFormulas(k);
+        }
+
+        // Đồng bộ slider và input
+        function syncInputs() {
+            const kSlider = document.getElementById('kSlider');
+            const kValue = document.getElementById('kValue');
+            const pointsSlider = document.getElementById('pointsSlider');
+            const numPoints = document.getElementById('numPoints');
+            const sizeSlider = document.getElementById('sizeSlider');
+            const pointSize = document.getElementById('pointSize');
+            
+            // Đồng bộ k
+            kSlider.addEventListener('input', function() {
+                kValue.value = this.value;
+                updateMathFormulas(parseFloat(this.value));
+            });
+            
+            kValue.addEventListener('change', function() {
+                kSlider.value = this.value;
+                updateMathFormulas(parseFloat(this.value));
+            });
+            
+            // Đồng bộ số điểm
+            pointsSlider.addEventListener('input', function() {
+                numPoints.value = this.value;
+                document.getElementById('totalPoints').textContent = parseInt(this.value).toLocaleString();
+            });
+            
+            numPoints.addEventListener('change', function() {
+                pointsSlider.value = this.value;
+                document.getElementById('totalPoints').textContent = parseInt(this.value).toLocaleString();
+            });
+            
+            // Đồng bộ kích thước điểm - PHẠM VI NHỎ
+            sizeSlider.addEventListener('input', function() {
+                pointSize.value = this.value;
+                if (f1Points && f2Points) {
+                    const size = parseFloat(this.value);
+                    f1Points.material.size = size;
+                    f2Points.material.size = size;
+                }
+            });
+            
+            pointSize.addEventListener('change', function() {
+                sizeSlider.value = this.value;
+                if (f1Points && f2Points) {
+                    const size = parseFloat(this.value);
+                    f1Points.material.size = size;
+                    f2Points.material.size = size;
+                }
+            });
+            
+            // Đồng bộ miền xác định X
+            const xMinSlider = document.getElementById('xMinSlider');
+            const xMin = document.getElementById('xMin');
+            const xMaxSlider = document.getElementById('xMaxSlider');
+            const xMax = document.getElementById('xMax');
+            
+            xMinSlider.addEventListener('input', function() {
+                xMin.value = this.value;
+                if (parseFloat(xMin.value) > parseFloat(xMax.value)) {
+                    xMax.value = this.value;
+                    xMaxSlider.value = this.value;
+                }
+                update3DVisualization();
+            });
+            
+            xMin.addEventListener('change', function() {
+                xMinSlider.value = this.value;
+                if (parseFloat(this.value) > parseFloat(xMax.value)) {
+                    xMax.value = this.value;
+                    xMaxSlider.value = this.value;
+                }
+                update3DVisualization();
+            });
+            
+            xMaxSlider.addEventListener('input', function() {
+                xMax.value = this.value;
+                if (parseFloat(this.value) < parseFloat(xMin.value)) {
+                    xMin.value = this.value;
+                    xMinSlider.value = this.value;
+                }
+                update3DVisualization();
+            });
+            
+            xMax.addEventListener('change', function() {
+                xMaxSlider.value = this.value;
+                if (parseFloat(this.value) < parseFloat(xMin.value)) {
+                    xMin.value = this.value;
+                    xMinSlider.value = this.value;
+                }
+                update3DVisualization();
+            });
+            
+            // Đồng bộ miền xác định Y
+            const yMinSlider = document.getElementById('yMinSlider');
+            const yMin = document.getElementById('yMin');
+            const yMaxSlider = document.getElementById('yMaxSlider');
+            const yMax = document.getElementById('yMax');
+            
+            yMinSlider.addEventListener('input', function() {
+                yMin.value = this.value;
+                if (parseFloat(yMin.value) > parseFloat(yMax.value)) {
+                    yMax.value = this.value;
+                    yMaxSlider.value = this.value;
+                }
+                update3DVisualization();
+            });
+            
+            yMin.addEventListener('change', function() {
+                yMinSlider.value = this.value;
+                if (parseFloat(this.value) > parseFloat(yMax.value)) {
+                    yMax.value = this.value;
+                    yMaxSlider.value = this.value;
+                }
+                update3DVisualization();
+            });
+            
+            yMaxSlider.addEventListener('input', function() {
+                yMax.value = this.value;
+                if (parseFloat(this.value) < parseFloat(yMin.value)) {
+                    yMin.value = this.value;
+                    yMinSlider.value = this.value;
+                }
+                update3DVisualization();
+            });
+            
+            yMax.addEventListener('change', function() {
+                yMaxSlider.value = this.value;
+                if (parseFloat(this.value) < parseFloat(yMin.value)) {
+                    yMin.value = this.value;
+                    yMinSlider.value = this.value;
+                }
+                update3DVisualization();
+            });
+        }
+
+        // Xử lý resize window
+        window.addEventListener('resize', function() {
+            if (camera && renderer) {
+                camera.aspect = document.getElementById('threejs-container').clientWidth / 
+                               document.getElementById('threejs-container').clientHeight;
+                camera.updateProjectionMatrix();
+                renderer.setSize(
+                    document.getElementById('threejs-container').clientWidth,
+                    document.getElementById('threejs-container').clientHeight
+                );
+            }
+        });
+
+        // Xử lý sự kiện khi trang load
+        document.addEventListener('DOMContentLoaded', function() {
+            initThreeJS();
+            updateMathFormulas(0.5);
+            syncInputs();
+            
+            // Cập nhật tổng số điểm ban đầu
+            document.getElementById('totalPoints').textContent = 
+                parseInt(document.getElementById('numPoints').value).toLocaleString();
+        });
+
+        // Xử lý phím tắt
+        document.addEventListener('keydown', function(event) {
+            if (event.key === ' ') {
+                event.preventDefault();
+                if (isRunning) {
+                    stopSimulation();
+                } else {
+                    startSimulation();
+                }
+            } else if (event.key === 'r' || event.key === 'R') {
+                event.preventDefault();
+                resetSimulation();
+            }
+        });
+    </script>
+</body>
+</html>
